@@ -347,6 +347,7 @@ Base.getindex(p::Pol,i::AbstractVector{<:Integer})=getindex.(Ref(p),i)
 Base.convert(::Type{Pol{T}},a::Number) where T=Pol_([T(a)],0)
 
 (::Type{Pol{T}})(a) where T=convert(Pol{T},a)
+Base.eltype(p::Pol{T}) where T=T
 
 # like convert for vectors does not always make a copy
 Base.convert(::Type{Pol{T}},p::Pol{T1}) where {T,T1}=Pol_(Vector{T}(p.c),p.v)
@@ -557,25 +558,17 @@ Base.:-(b::Number, a::Pol)=Pol(b)-a
 Base.:-(a::Pol,b::Number)=a-Pol(b)
 Base.div(a::Pol,b::Number)=Pol(div.(a.c,b),a.v;copy=false)
 
+myexactdiv(a,b)=exactdiv(a,b)
 # compared to LinearAlgebra.exactdiv this function gives an error if not exact
-#function exactdiv(a::Integer,b::Integer)
-#  (d,r)=divrem(a,b)
-#  if !iszero(r) error(b," does not exactly divide ",a) end
-#  d
-#end
+function myexactdiv(a::Integer,b::Integer)
+  (d,r)=divrem(a,b)
+  if !iszero(r) error(b," does not exactly divide ",a) end
+  d
+end
 
-function coeffexactdiv(a::Pol{T},b) where T
+function coeffexactdiv(a::Pol,b)
   if isone(b) return a end
-  if T<:Integer && b isa Integer
-    c=map(a.c)do x # cannot use LinearAlgebra.exactdiv since does not error
-      u,v=divrem(x,b)
-      if !iszero(v) 
-        error("$b does not divide exactly $x. Perhap integer overflow?")
-      end
-      u
-    end
-  else c=exactdiv.(a.c,b)
-  end
+  c=myexactdiv.(a.c,b)
   Pol_(c,a.v)
 end
 LinearAlgebra.exactdiv(a::Pol,b::Number)=coeffexactdiv(a,b)
@@ -626,7 +619,7 @@ function LinearAlgebra.exactdiv(a::Pol,b::Pol)
   view(r,a.v+1:length(r)).=a.c
   q=fill(z,length(r)-degree(b))
   for i in length(r):-1:degree(b)+1
-    c=exactdiv(r[i],b.c[end])
+    c=myexactdiv(r[i],b.c[end])
     view(r,i-length(b.c)+1:i).-=Ref(c).*b.c
     q[i-length(b.c)+1]=c
   end
@@ -711,7 +704,7 @@ function srgcd(a::Pol,b::Pol)
     b=coeffexactdiv(r,gh)
     g=a[end]
     if δ>1
-      h=exactdiv(g^δ,h^(δ-1))
+      h=myexactdiv(g^δ,h^(δ-1))
     else
       h=g^δ*h^(1-δ)
     end
@@ -913,7 +906,7 @@ julia> discriminant(q^3+q+1)
 discriminant(p::Pol)=(-1)^binomial(degree(p),2)*resultant(p,derivative(p))*
   1//p[end]
 
-discriminant(p::Pol{<:Integer})=exactdiv((-1)^binomial(degree(p),2)*resultant(p,derivative(p)),p[end])
+discriminant(p::Pol{<:Integer})=myexactdiv((-1)^binomial(degree(p),2)*resultant(p,derivative(p)),p[end])
 #@test discriminant(Pol([1,0,1]))==-4
 
 #---------------------- Frac-------------------------------------
