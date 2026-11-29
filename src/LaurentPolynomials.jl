@@ -58,18 +58,16 @@ Pol{Int64}: q+2+q⁻¹
 
 julia> q+2+q^-1 # the same polynomial
 Pol{Int64}: q+2+q⁻¹
-```
 
-```julia-rep1
 julia> print(p) # for basic printing give an output which Julia can read
-Pol([1, 2, 1],-1)
+\u200BPol([1, 2, 1],-1)
 
 # change the variable used for printing just this time
 julia> print(IOContext(stdout,:limit=>true,:varname=>"x"),p)
-x+2+x⁻¹
+\u200Bx+2+x⁻¹
 
 julia> print(IOContext(stdout,:TeX=>true),p) # TeXable output (used in Pluto, IJulia)
-q+2+q^{-1}
+\u200Bq+2+q^{-1}
 ```
 
 A  polynomial can be  taken apart with  the functions `valuation`, `degree`
