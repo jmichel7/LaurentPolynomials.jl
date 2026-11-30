@@ -984,7 +984,7 @@ end
 
 function Base.show(io::IO,a::Frac)
   if !get(io, :limit, false) && !get(io, :TeX, false)
-    print(io,"frac(",a.num,",",a.den,")")
+    print(io,"Frac(",a.num,",",a.den,")")
     return
   end
   if haskey(io,:typeinfo) && isone(a.den)
