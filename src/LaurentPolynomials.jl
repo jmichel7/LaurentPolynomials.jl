@@ -395,10 +395,12 @@ is an efficient way to multiply `p` by `Pol()^s`.
 shift(p::Pol{T},s::Integer) where T=Pol_(p.c,p.v+s)
 
 "`positive_part(p::Pol)` keep the terms of degree≥0"
-positive_part(p::Pol)=p.v>=0 ? copy(p) : Pol(view(p.c,1-p.v:length(p.c)),0)
+positive_part(p::Pol)=degree(p)<0 ? zero(p) :
+   p.v>=0 ? copy(p) : Pol(view(p.c,1-p.v:length(p.c)),0)
 
 "`negative_part(p::Pol)` keep the terms of degree≤0"
-negative_part(p::Pol)=degree(p)<=0 ? copy(p) : Pol(view(p.c,1:1-p.v),p.v)
+negative_part(p::Pol)=degree(p)<=0 ? copy(p) :
+  p.v>0 ? zero(p) : Pol(view(p.c,1:1-p.v),p.v)
 
 "`bar(p::Pol)` transform p(q) into p(q⁻¹)"
 bar(p::Pol)=Pol_(reverse(p.c),-degree(p))
@@ -560,7 +562,7 @@ myexactdiv(a,b)=exactdiv(a,b)
 # compared to LinearAlgebra.exactdiv this function gives an error if not exact
 function myexactdiv(a::Integer,b::Integer)
   (d,r)=divrem(a,b)
-  if !iszero(r) error(b," does not exactly divide ",a) end
+  if !iszero(r) error(b," does not divide ",a,": widen integer type?") end
   d
 end
 
@@ -598,7 +600,9 @@ function Base.divrem(a::Pol, b::Pol)
   for i in length(r):-1:degree(b)+1
     if iszero(r[i]) c=zero(d)
     else c=r[i]*d
-     view(r,i-length(b.c)+1:i).-=Ref(c).*b.c
+      @inbounds for j in eachindex(b.c)
+        r[j+i-length(b.c)]-=c*b.c[j]
+      end
     end
     q[i-degree(b)]=c
   end
@@ -618,7 +622,11 @@ function LinearAlgebra.exactdiv(a::Pol,b::Pol)
   q=fill(z,length(r)-degree(b))
   for i in length(r):-1:degree(b)+1
     c=myexactdiv(r[i],b.c[end])
-    view(r,i-length(b.c)+1:i).-=Ref(c).*b.c
+    if !iszero(c)
+      @inbounds for j in eachindex(b.c)
+        r[j+i-length(b.c)]-=c*b.c[j]
+      end
+    end
     q[i-length(b.c)+1]=c
   end
   if !iszero(r) error(b," does not exactly divide ",a) end
@@ -656,8 +664,10 @@ function pseudodiv(a::Pol, b::Pol)
   q=fill(z,length(r)-degree(b))
   for i in length(r):-1:degree(b)+1
     c=r[i]
-    r.*=Ref(d)
-    q.*=Ref(d)
+    if !isone(d) # avoids two allocs for monic divisors
+      r.*=Ref(d)
+      q.*=Ref(d)
+    end
     if !iszero(c)
       for j in eachindex(b.c) r[j+i-length(b.c)]-=c*b.c[j] end
     end
