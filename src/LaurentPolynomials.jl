@@ -600,6 +600,7 @@ function Base.divrem(a::Pol, b::Pol)
   for i in length(r):-1:degree(b)+1
     if iszero(r[i]) c=zero(d)
     else c=r[i]*d
+#     view(r,i-length(b.c)+1:i).-=Ref(c).*b.c
       @inbounds for j in eachindex(b.c)
         r[j+i-length(b.c)]-=c*b.c[j]
       end
@@ -622,6 +623,7 @@ function LinearAlgebra.exactdiv(a::Pol,b::Pol)
   q=fill(z,length(r)-degree(b))
   for i in length(r):-1:degree(b)+1
     c=myexactdiv(r[i],b.c[end])
+#   view(r,i-length(b.c)+1:i).-=Ref(c).*b.c
     if !iszero(c)
       @inbounds for j in eachindex(b.c)
         r[j+i-length(b.c)]-=c*b.c[j]
