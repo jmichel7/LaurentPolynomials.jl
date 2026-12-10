@@ -1154,7 +1154,7 @@ Base.://(p::Number,b::Pol)=Pol(p)//b
 
 function Base.://(a::Pol,b::Pol)
   if iszero(b) error("division by 0") end
-  if ismonomial(b) return Pol(a.c.//Ref(b.c[1]),a.v-b.v) end
+  if ismonomial(b) return Pol(a.c.*Ref(bestinv(b.c[1])),a.v-b.v) end
   Frac(a,b)
 end
 
