@@ -1149,8 +1149,8 @@ Base.:/(a::Frac{<:Pol},b::Union{Number,Pol})=a//b
 Base.://(a::Frac{<:Pol},b::Pol)=Frac(a.num,a.den*b)
 Base.://(a::Frac{<:Pol},b::Number)=Frac(a.num,a.den*b;prime=true)
 Base.://(a::Union{Number,Pol},b::Frac{<:Pol})=a*inv(b)
-Base.://(p::Number,q::Pol)=Frac(Pol(p),q;prime=true)
 Base.://(a::Frac,b::Frac)=Frac(a.num*b.den,a.den*b.num)
+Base.://(p::Number,b::Pol)=Pol(p)//b
 
 function Base.://(a::Pol,b::Pol)
   if iszero(b) error("division by 0") end
